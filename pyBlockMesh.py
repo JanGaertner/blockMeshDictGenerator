@@ -818,4 +818,88 @@ def writeBlockMeshFile(points,blocks,edges,boundary_set: IdSet,**kwargs):
         f.write("\n")
 
 
+
+
+
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D  # noqa: F401
+import numpy as np
+from typing import List
+
+
+def _set_axes_equal(ax):
+    """
+    Set equal scaling for a 3D axis.
+    """
+    limits = np.array([
+        ax.get_xlim3d(),
+        ax.get_ylim3d(),
+        ax.get_zlim3d(),
+    ])
+
+    centers = limits.mean(axis=1)
+    radius = 0.5 * np.max(limits[:, 1] - limits[:, 0])
+
+    ax.set_xlim3d([centers[0] - radius, centers[0] + radius])
+    ax.set_ylim3d([centers[1] - radius, centers[1] + radius])
+    ax.set_zlim3d([centers[2] - radius, centers[2] + radius])
+
+def visualize_blocks(blocks: List[Block]) -> None:
+    """
+    Visualize blockMesh blocks in 3D using matplotlib.
+
+    The function plots:
+      - All vertices as scatter points
+      - Block edges as straight line segments
+
+    Parameters
+    ----------
+    blocks : list[Block]
+        List of Block objects to visualize.
+
+    Notes
+    -----
+    - This visualization is geometric only (no cells).
+    - Curved edges (arcs) are drawn as straight lines between vertices.
+    """
+
+    fig = plt.figure(figsize=(8, 8))
+    ax = fig.add_subplot(111, projection="3d")
+
+    # OpenFOAM hex edge connectivity
+    edges = [
+        (0, 1), (1, 2), (2, 3), (3, 0),  # bottom
+        (4, 5), (5, 6), (6, 7), (7, 4),  # top
+        (0, 4), (1, 5), (2, 6), (3, 7),  # verticals
+    ]
+
+    colors = plt.cm.rainbow(np.linspace(0, 1, len(blocks)))
+    for block,color in zip(blocks,colors):
+        # Extract block vertices
+        pts = np.array([[p.x, p.y, p.z] for p in block.points])
+
+        # Plot vertices
+        ax.scatter(pts[:, 0], pts[:, 1], pts[:, 2], s=20,color=color)
+
+        # Plot edges
+        for i, j in edges:
+            x = [pts[i, 0], pts[j, 0]]
+            y = [pts[i, 1], pts[j, 1]]
+            z = [pts[i, 2], pts[j, 2]]
+            ax.plot(x, y, z,color=color)
+
+    # Axis labels
+    ax.set_xlabel("X")
+    ax.set_ylabel("Y")
+    ax.set_zlabel("Z")
+
+    # Equal aspect ratio
+    _set_axes_equal(ax)
+
+    plt.tight_layout()
+    plt.show()
+
+
+
+
     
